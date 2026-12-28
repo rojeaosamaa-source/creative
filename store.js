@@ -31,7 +31,7 @@ function demoStore() {
     users: s.users.map(x => ({ ...x }))
   });
   const find = (k, id) => s[k].find(x => x.id === id);
-  const names = { owner: "الأونر", uploader: "سارة", buyer: "كريم" };
+  const names = { owner: "الأونر", leader: "هدى", uploader: "سارة", buyer: "كريم" };
   return {
     start(cb, role) { cb({ id: "demo-" + role, name: names[role], role }); },
     watch(cb) { on = cb; push(); },
@@ -134,8 +134,9 @@ async function fireStore() {
     },
     watch(cb, me, fail) {
       stopAll();
-      const data = { products: null, creatives: null, users: me.role === "owner" ? null : [] };
-      for (const k of ["products", "creatives", ...(me.role === "owner" ? ["users"] : [])])
+      const full = me.role === "owner" || me.role === "leader";
+      const data = { products: null, creatives: null, users: full ? null : [] };
+      for (const k of ["products", "creatives", ...(full ? ["users"] : [])])
         stops.push(F.onSnapshot(F.collection(db, k), q => {
           data[k] = list(q);
           if (data.products && data.creatives && data.users) cb({ ...data });

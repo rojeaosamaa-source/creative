@@ -1,7 +1,8 @@
-import { openStore, DEMO, CAN_UPLOAD } from "./store.js?v=2";
+import { openStore, DEMO, CAN_UPLOAD } from "./store.js?v=3";
 
 const TYPES = { image: "صورة", ai: "فيديو AI", blogger: "بلوجر", ugc: "UGC", egc: "EGC" };
-const ROLES = { uploader: "رافع الكرييتف", buyer: "ميديا باير", owner: "الأونر" };
+const ROLES = { uploader: "رافع الكرييتف", buyer: "ميديا باير", owner: "الأونر", leader: "تيم ليدر" };
+const full = r => r === "owner" || r === "leader"; // التيم ليدر له كل صلاحيات الأونر
 const PAGES = { uploader: "upload.html", buyer: "buyer.html", owner: "owner.html" };
 const WHY = ["ادعاء طبي", "قبل وبعد", "محتوى حساس", "صفحة الهبوط", "حقوق ملكية", "مشكلة في الحساب الإعلاني", "سبب غير محدد"];
 const STATES = { new: "جديد", test: "تحت التجربة", win: "نجح", lose: "فشل", no: "مش هيستخدم" };
@@ -74,8 +75,8 @@ function enter(user, msg) {
   if (!user) { me = null; return login(msg); }
   const same = me && me.id === user.id && me.role === user.role;
   me = user; if (same) return;
-  view = !DEMO && me.role === "owner" && pageRole ? pageRole : me.role;
-  if (!DEMO && pageRole && me.role !== "owner" && me.role !== pageRole) {
+  view = !DEMO && full(me.role) && pageRole ? pageRole : me.role === "leader" ? "owner" : me.role;
+  if (!DEMO && pageRole && !full(me.role) && me.role !== pageRole) {
     $("#app").innerHTML = `<div class="login"><form><h2>الحساب ده بتاع ${ROLES[me.role]}</h2><p>اللينك اللي فتحته مخصص لـ${ROLES[pageRole]}.</p><a href="${PAGES[me.role]}">افتح صفحتك</a><button type="button" id="out">خروج</button></form></div>`;
     $("#out").onclick = () => store.logout(); return;
   }
@@ -91,9 +92,9 @@ const TABS = {
 };
 function shell() {
   tab = Object.keys(TABS[view])[0]; F = clean();
-  const demo = DEMO ? `<div class="demo"><div class="w row sp"><span>نسخة تجربة ببيانات مثال، ومحفوظة على جهازك بس.</span><label class="row" for="as">شوفها كـ <select id="as">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}"${k === view ? " selected" : ""}>${v}</option>`).join("")}</select></label></div></div>` : "";
+  const demo = DEMO ? `<div class="demo"><div class="w row sp"><span>نسخة تجربة ببيانات مثال، ومحفوظة على جهازك بس.</span><label class="row" for="as">شوفها كـ <select id="as">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}"${k === me.role ? " selected" : ""}>${v}</option>`).join("")}</select></label></div></div>` : "";
   const nav = Object.entries(TABS[view]);
-  $("#app").innerHTML = `${demo}<header class="top"><div class="w"><div class="row sp"><div><h1>مكنة الكرييتف</h1><p>${me.name === ROLES[view] ? "" : e(me.name) + "، "}${ROLES[view]}</p></div>
+  $("#app").innerHTML = `${demo}<header class="top"><div class="w"><div class="row sp"><div><h1>مكنة الكرييتف</h1><p>${me.name === ROLES[me.role] ? "" : e(me.name) + "، "}${ROLES[me.role]}</p></div>
     <div class="row">${view === "buyer" ? "" : `<button id="add">ارفع كرييتف</button>`}${DEMO ? "" : `${me.google ? "" : `<button id="pw">الباسورد</button>`}<button id="out">خروج</button>`}</div></div>
     <nav aria-label="الأقسام">${nav.map(([k, v]) => `<button data-tab="${k}">${v}</button>`).join("")}</nav></div></header><main class="w" id="main"><p class="mut">بيتم التحميل…</p></main>`;
   if ($("#add")) $("#add").onclick = () => upload();
@@ -159,7 +160,7 @@ function card(c) {
   ${c.ask ? `<p class="note ${c.askDone ? "" : "ask"}"><b>${c.askDone ? "طلب اتنفذ:" : "مطلوب:"}</b> ${e(c.ask)}</p>` : ""}
   <div class="row">${edit ? `<button data-note="${e(c.id)}">ملاحظة أو طلب</button>` : ""}
   ${view !== "buyer" && c.ask && !c.askDone ? `<button class="pri" data-ver="${e(c.id)}">ارفع النسخة المطلوبة</button>` : ""}
-  ${me.role === "owner" && view === "owner" || view === "uploader" && mine && c.used === "new" ? `<button data-edit="${e(c.id)}">تعديل</button><button class="bad" data-del="${e(c.id)}">حذف</button>` : ""}</div></div></article>`;
+  ${view === "owner" || view === "uploader" && mine && c.used === "new" ? `<button data-edit="${e(c.id)}">تعديل</button><button class="bad" data-del="${e(c.id)}">حذف</button>` : ""}</div></div></article>`;
 }
 function cards() {
   const r = scope().filter(match), box = $("#cards");
@@ -237,7 +238,7 @@ async function makeThumb(file) {
 }
 function upload(parent) {
   const ps = D.products.filter(p => p.active);
-  if (!ps.length) return dialog(`<div class="body"><h2>مفيش منتجات لسه</h2><p>${me.role === "owner" ? "ضيف أول منتج من قسم المنتجات، وبعدها ارفع." : "الأونر لازم يضيف منتج الأول."}</p><button data-x>تمام</button></div>`);
+  if (!ps.length) return dialog(`<div class="body"><h2>مفيش منتجات لسه</h2><p>${full(me.role) ? "ضيف أول منتج من قسم المنتجات، وبعدها ارفع." : "الأونر لازم يضيف منتج الأول."}</p><button data-x>تمام</button></div>`);
   const cur = parent?.productId || F.product;
   const f = formDialog(parent ? `نسخة جديدة من ${parent.code}` : "ارفع كرييتف", `${parent?.ask ? `<p class="note ask">${e(parent.ask)}</p>` : ""}
     <label>المنتج<select name="product" required>${options(Object.fromEntries(ps.map(p => [p.id, p.name])), cur, "اختار المنتج")}</select></label>${typeBox(parent?.type)}
@@ -329,11 +330,11 @@ function products() {
 function team() {
   const url = r => DEMO ? "بيظهر بعد التشغيل على اللينك بتاعك" : new URL(PAGES[r], location.href).href;
   const staff = D.users.filter(u => u.username);
-  $("#main").innerHTML = `<section><h2>لينكات الدخول</h2><div class="lines">${Object.keys(PAGES).map(r => `<div class="row sp line" style="display:flex"><div><b>${ROLES[r]}</b><p class="mut" dir="auto" style="overflow-wrap:anywhere">${e(url(r))}</p></div>${DEMO ? "" : `<button data-cp="${r}">انسخ اللينك</button>`}</div>`).join("")}</div></section>
+  $("#main").innerHTML = `<section><h2>لينكات الدخول</h2><div class="lines">${Object.keys(PAGES).map(r => `<div class="row sp line" style="display:flex"><div><b>${ROLES[r]}${r === "owner" ? " والتيم ليدر" : ""}</b><p class="mut" dir="auto" style="overflow-wrap:anywhere">${e(url(r))}</p></div>${DEMO ? "" : `<button data-cp="${r}">انسخ اللينك</button>`}</div>`).join("")}</div></section>
   <section><div class="row sp"><h2>الحسابات</h2><button class="pri" id="nu">ضيف حساب</button></div><div class="lines">${staff.map(u => `<div class="row sp line" style="display:flex"><div><b>${e(u.name)}</b><p class="mut">${ROLES[u.role] || ""}، اسم الدخول <bdi>${e(u.username)}</bdi>${u.active ? "" : "، موقوف"}</p></div>${u.id === me.id ? `<span class="mut">حسابك</span>` : `<button data-ua="${e(u.id)}">${u.active ? "وقف الحساب" : "شغل الحساب"}</button>`}</div>`).join("") || `<p class="mut">لسه مفيش حسابات. ضيف حساب للي بيرفع وحساب للميديا باير.</p>`}</div></section>`;
   document.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => run(() => navigator.clipboard.writeText(url(b.dataset.cp)), "اللينك اتنسخ."));
   document.querySelectorAll("[data-ua]").forEach(b => b.onclick = () => { const u = staff.find(x => x.id === b.dataset.ua); run(() => store.editUser(u.id, { active: !u.active }), u.active ? "الحساب اتوقف." : "الحساب اشتغل."); });
-  $("#nu").onclick = () => formDialog("ضيف حساب", `<label>الاسم<input name="n" maxlength="40" required></label><label>الدور<select name="r"><option value="uploader">${ROLES.uploader}</option><option value="buyer">${ROLES.buyer}</option><option value="owner">أونر (كل الصلاحيات)</option></select></label>
+  $("#nu").onclick = () => formDialog("ضيف حساب", `<label>الاسم<input name="n" maxlength="40" required></label><label>الدور<select name="r"><option value="uploader">${ROLES.uploader}</option><option value="buyer">${ROLES.buyer}</option><option value="leader">تيم ليدر (كل صلاحيات الأونر)</option><option value="owner">أونر (كل الصلاحيات)</option></select></label>
     <label>اسم الدخول بالإنجليزي<input name="u" dir="ltr" pattern="[A-Za-z0-9._\\-]{3,20}" autocapitalize="none" autocomplete="off" required></label>${DEMO ? "" : `<label>باسورد مبدئي (8 حروف أو أكتر)<input name="p" dir="ltr" minlength="8" autocomplete="off" required></label><p class="mut">ابعته للموظف، وهو يقدر يغيره بعد الدخول.</p>`}`, "اعمل الحساب",
     f => store.addUser({ name: f.n.value.trim(), role: f.r.value, username: f.u.value.trim().toLowerCase(), pass: f.p?.value }));
 }
