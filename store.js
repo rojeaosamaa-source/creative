@@ -1,7 +1,10 @@
 // طبقة البيانات: نفس الدوال بنسختين، تجربة (على الجهاز) و Firebase (حقيقي).
-import { firebaseConfig, FILE_UPLOAD } from "./config.js";
+import { FILE_UPLOAD } from "./config.js";
 
-export const DEMO = !firebaseConfig.apiKey;
+// firebaseConfig بييجي من firebase-config.js. لو الملف لسه فاضي السيستم بيشتغل تجربة.
+const fbConfig = typeof firebaseConfig === "undefined" ? {} : firebaseConfig;
+
+export const DEMO = !fbConfig.apiKey;
 export const CAN_UPLOAD = DEMO || FILE_UPLOAD;
 const STAFF_DOMAIN = "@creative-staff.local";
 const pad = n => String(n).padStart(3, "0");
@@ -89,7 +92,7 @@ function sample() {
 async function fireStore() {
   const base = "https://www.gstatic.com/firebasejs/10.14.1/firebase-";
   const [A, U, F, S] = await Promise.all(["app", "auth", "firestore", "storage"].map(m => import(base + m + ".js")));
-  const app = A.initializeApp(firebaseConfig), auth = U.getAuth(app);
+  const app = A.initializeApp(fbConfig), auth = U.getAuth(app);
   const db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
   const st = CAN_UPLOAD ? S.getStorage(app) : null;
   const ref = (k, id) => F.doc(db, k, id);
@@ -169,7 +172,7 @@ async function fireStore() {
     },
     async addUser(u) {
       // تطبيق تاني عشان إنشاء حساب الموظف ما يخرجش الأونر من حسابه
-      const app2 = A.initializeApp(firebaseConfig, "staff-" + uid()), auth2 = U.getAuth(app2);
+      const app2 = A.initializeApp(fbConfig, "staff-" + uid()), auth2 = U.getAuth(app2);
       try {
         const r = await U.createUserWithEmailAndPassword(auth2, u.username + STAFF_DOMAIN, u.pass);
         await F.setDoc(ref("users", r.user.uid), { name: u.name, username: u.username, role: u.role, active: true, at: Date.now() });
