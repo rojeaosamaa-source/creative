@@ -1,4 +1,4 @@
-import { openStore, DEMO, CAN_UPLOAD } from "./store.js";
+import { openStore, DEMO, CAN_UPLOAD } from "./store.js?v=2";
 
 const TYPES = { image: "صورة", ai: "فيديو AI", blogger: "بلوجر", ugc: "UGC", egc: "EGC" };
 const ROLES = { uploader: "رافع الكرييتف", buyer: "ميديا باير", owner: "الأونر" };
@@ -59,14 +59,14 @@ const options = (o, cur, all) => `<option value="">${all}</option>` + Object.ent
 /* ---------- الدخول ---------- */
 function login(msg = "") {
   if ($("#dlg").open) $("#dlg").close();
-  const google = pageRole === "owner" || !pageRole, staff = pageRole !== "owner";
+  const google = pageRole === "owner" || !pageRole;
   $("#app").innerHTML = `<div class="login"><form><div><h1>مكنة الكرييتف</h1><p class="mut">دخول ${e(ROLES[pageRole] || "الفريق")}</p></div>
-    ${staff ? `<label>اسم الدخول<input id="lu" dir="ltr" autocomplete="username" autocapitalize="none" required></label>
-    <label>الباسورد<input id="lp" type="password" dir="ltr" autocomplete="current-password" required></label>` : ""}
-    <p class="err" role="alert">${e(msg)}</p>${staff ? `<button class="pri">دخول</button>` : ""}
-    ${google ? `<button type="button" id="lg" class="${staff ? "" : "pri"}">دخول الأونر بحساب جوجل</button>` : ""}</form></div>`;
+    <label>اسم الدخول<input id="lu" dir="ltr" autocomplete="username" autocapitalize="none" required></label>
+    <label>الباسورد<input id="lp" type="password" dir="ltr" autocomplete="current-password" required></label>
+    <p class="err" role="alert">${e(msg)}</p><button class="pri">دخول</button>
+    ${google ? `<button type="button" id="lg">الأونر نسي الباسورد؟ ادخل بجوجل</button>` : ""}</form></div>`;
   const f = $(".login form"), go = async fn => { f.querySelector(".err").textContent = ""; try { await fn(); } catch (x) { f.querySelector(".err").textContent = x.message; } };
-  f.onsubmit = ev => { ev.preventDefault(); if (staff) go(() => store.login($("#lu").value, $("#lp").value)); };
+  f.onsubmit = ev => { ev.preventDefault(); go(() => store.login($("#lu").value, $("#lp").value)); };
   if (google) $("#lg").onclick = () => go(store.loginGoogle);
 }
 
@@ -94,7 +94,7 @@ function shell() {
   const demo = DEMO ? `<div class="demo"><div class="w row sp"><span>نسخة تجربة ببيانات مثال، ومحفوظة على جهازك بس.</span><label class="row" for="as">شوفها كـ <select id="as">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}"${k === view ? " selected" : ""}>${v}</option>`).join("")}</select></label></div></div>` : "";
   const nav = Object.entries(TABS[view]);
   $("#app").innerHTML = `${demo}<header class="top"><div class="w"><div class="row sp"><div><h1>مكنة الكرييتف</h1><p>${me.name === ROLES[view] ? "" : e(me.name) + "، "}${ROLES[view]}</p></div>
-    <div class="row">${view === "buyer" ? "" : `<button id="add">ارفع كرييتف</button>`}${DEMO ? "" : `${me.role === "owner" ? "" : `<button id="pw">الباسورد</button>`}<button id="out">خروج</button>`}</div></div>
+    <div class="row">${view === "buyer" ? "" : `<button id="add">ارفع كرييتف</button>`}${DEMO ? "" : `${me.google ? "" : `<button id="pw">الباسورد</button>`}<button id="out">خروج</button>`}</div></div>
     <nav aria-label="الأقسام">${nav.map(([k, v]) => `<button data-tab="${k}">${v}</button>`).join("")}</nav></div></header><main class="w" id="main"><p class="mut">بيتم التحميل…</p></main>`;
   if ($("#add")) $("#add").onclick = () => upload();
   if ($("#out")) $("#out").onclick = () => store.logout();
@@ -328,12 +328,12 @@ function products() {
 }
 function team() {
   const url = r => DEMO ? "بيظهر بعد التشغيل على اللينك بتاعك" : new URL(PAGES[r], location.href).href;
-  const staff = D.users.filter(u => u.role !== "owner");
+  const staff = D.users.filter(u => u.username);
   $("#main").innerHTML = `<section><h2>لينكات الدخول</h2><div class="lines">${Object.keys(PAGES).map(r => `<div class="row sp line" style="display:flex"><div><b>${ROLES[r]}</b><p class="mut" dir="auto" style="overflow-wrap:anywhere">${e(url(r))}</p></div>${DEMO ? "" : `<button data-cp="${r}">انسخ اللينك</button>`}</div>`).join("")}</div></section>
-  <section><div class="row sp"><h2>الحسابات</h2><button class="pri" id="nu">ضيف حساب</button></div><div class="lines">${staff.map(u => `<div class="row sp line" style="display:flex"><div><b>${e(u.name)}</b><p class="mut">${ROLES[u.role] || ""}، اسم الدخول <bdi>${e(u.username)}</bdi>${u.active ? "" : "، موقوف"}</p></div><button data-ua="${e(u.id)}">${u.active ? "وقف الحساب" : "شغل الحساب"}</button></div>`).join("") || `<p class="mut">لسه مفيش حسابات. ضيف حساب للي بيرفع وحساب للميديا باير.</p>`}</div></section>`;
+  <section><div class="row sp"><h2>الحسابات</h2><button class="pri" id="nu">ضيف حساب</button></div><div class="lines">${staff.map(u => `<div class="row sp line" style="display:flex"><div><b>${e(u.name)}</b><p class="mut">${ROLES[u.role] || ""}، اسم الدخول <bdi>${e(u.username)}</bdi>${u.active ? "" : "، موقوف"}</p></div>${u.id === me.id ? `<span class="mut">حسابك</span>` : `<button data-ua="${e(u.id)}">${u.active ? "وقف الحساب" : "شغل الحساب"}</button>`}</div>`).join("") || `<p class="mut">لسه مفيش حسابات. ضيف حساب للي بيرفع وحساب للميديا باير.</p>`}</div></section>`;
   document.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => run(() => navigator.clipboard.writeText(url(b.dataset.cp)), "اللينك اتنسخ."));
   document.querySelectorAll("[data-ua]").forEach(b => b.onclick = () => { const u = staff.find(x => x.id === b.dataset.ua); run(() => store.editUser(u.id, { active: !u.active }), u.active ? "الحساب اتوقف." : "الحساب اشتغل."); });
-  $("#nu").onclick = () => formDialog("ضيف حساب", `<label>الاسم<input name="n" maxlength="40" required></label><label>الدور<select name="r"><option value="uploader">${ROLES.uploader}</option><option value="buyer">${ROLES.buyer}</option></select></label>
+  $("#nu").onclick = () => formDialog("ضيف حساب", `<label>الاسم<input name="n" maxlength="40" required></label><label>الدور<select name="r"><option value="uploader">${ROLES.uploader}</option><option value="buyer">${ROLES.buyer}</option><option value="owner">أونر (كل الصلاحيات)</option></select></label>
     <label>اسم الدخول بالإنجليزي<input name="u" dir="ltr" pattern="[A-Za-z0-9._\\-]{3,20}" autocapitalize="none" autocomplete="off" required></label>${DEMO ? "" : `<label>باسورد مبدئي (8 حروف أو أكتر)<input name="p" dir="ltr" minlength="8" autocomplete="off" required></label><p class="mut">ابعته للموظف، وهو يقدر يغيره بعد الدخول.</p>`}`, "اعمل الحساب",
     f => store.addUser({ name: f.n.value.trim(), role: f.r.value, username: f.u.value.trim().toLowerCase(), pass: f.p?.value }));
 }

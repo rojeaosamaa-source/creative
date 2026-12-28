@@ -117,7 +117,7 @@ async function fireStore() {
           const m = d.data();
           if (!m && d.metadata.fromCache) return;
           if (!m || !m.active) return void kick("الحساب ده موقوف أو مش متسجل. كلم الأونر.");
-          cb({ id: u.uid, name: m.name, role: m.role });
+          cb({ id: u.uid, name: m.name, role: m.role, google: u.providerData.some(p => p.providerId === "google.com") });
         }, () => cb(null, "تعذر تحميل الحساب. راجع الاتصال وقواعد Firestore."));
       });
     },
